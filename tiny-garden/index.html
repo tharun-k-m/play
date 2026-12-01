@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Tiny Garden</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9f5e4;--card:#fff;--ink:#1d3a24;--mut:#5f7d66;--line:#cfe5c9;--acc:#2f9e56;--accfg:#fff;--cell:#f4fbf0;--gold:#f5b21b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1c13;--card:#172a1c;--ink:#e6f6e8;--mut:#92b39a;--line:#26402d;--acc:#4cd17f;--accfg:#06210f;--cell:#1d3524;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1c13;--card:#172a1c;--ink:#e6f6e8;--mut:#92b39a;--line:#26402d;--acc:#4cd17f;--accfg:#06210f;--cell:#1d3524;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none}
+.app{max-width:460px;margin:0 auto;padding:10px 10px 24px}
+.top{display:flex;align-items:center;gap:8px}
+.lvl{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px}
+.lvl b{font-size:14px}.bar{height:8px;background:var(--line);border-radius:6px;margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .4s}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-weight:800;font-size:15px;cursor:pointer;color:var(--ink);font-family:inherit}
+.orders{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.ord{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px;text-align:center;cursor:pointer;font-family:inherit;color:var(--ink)}
+.ord.ok{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,178,27,.25)}
+.ord .e{font-size:30px;line-height:1.2}.ord small{display:block;color:var(--mut);font-size:11px;font-weight:600}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;touch-action:none;font-size:calc(min(94vw,440px)/5*.6)}
+.cell{aspect-ratio:1;background:var(--cell);border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;position:relative}
+.cell .p{line-height:1;display:block}
+.cell.sel{outline:3px solid var(--acc);outline-offset:-2px}
+.cell.pop .p{animation:pop .35s}
+.cell.hint .p{animation:hint .9s infinite}
+.cell.lift .p{opacity:.25}
+.ghost{position:fixed;pointer-events:none;z-index:50;transform:translate(-50%,-60%) scale(1.15);line-height:1}
+@keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
+@keyframes hint{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
+.bottom{display:flex;gap:8px;margin-top:12px}
+.go{flex:1;background:var(--acc);color:var(--accfg);border:0;border-radius:14px;padding:14px;font:800 18px Figtree,system-ui,sans-serif;cursor:pointer}
+.go:disabled{opacity:.55}
+.go:focus-visible,.chip:focus-visible,.ord:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.fx{position:fixed;z-index:60;pointer-events:none;font-weight:800}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:20px;font-weight:600;font-size:14px;opacity:0;transition:opacity .25s;z-index:80;pointer-events:none;max-width:90vw;text-align:center}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:70;padding:20px}
+.modal{background:var(--card);border-radius:18px;padding:20px;max-width:380px;width:100%;text-align:center;max-height:88vh;overflow:auto}
+.modal h2{margin:0 0 6px}.modal .big{font-size:64px;line-height:1.1}
+.bk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.bk div{background:var(--cell);border-radius:10px;padding:6px 2px;font-size:11px;color:var(--mut)}.bk span{display:block;font-size:30px}
+.days{display:flex;gap:6px;justify-content:center;margin:10px 0}.days i{width:26px;height:26px;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px}.days i.on{background:var(--gold)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="lvl"><b id="gl">Garden 1</b><div class="bar"><i id="xp"></i></div></div>
+    <button class="chip" id="stk" aria-label="Daily streak">🔥 1</button>
+    <button class="chip" id="bkb" aria-label="Collection book">📖</button>
+  </div>
+  <div class="orders" id="ords"></div>
+  <div id="grid" role="application" aria-label="Garden board"></div>
+  <div class="bottom"><button class="go" id="go">🌰 Plant a seed · <span id="en"></span></button></div>
+</div>
+<div id="toast"></div><div id="ov"><div class="modal" id="md"></div></div>
+<script>
+(function(){
+var E=["","🌰","🌱","🌿","🍀","🌼","🌷","🌻","🌹","🪷","🌺","🌳","🌸"];
+var N=["","Seed","Sprout","Leafy","Clover","Daisy","Tulip","Sunflower","Rose","Lotus","Hibiscus","Great Tree","Cherry Blossom"];
+var F=[0,262,294,330,392,440,523,587,659,784,880,1047,1175];
+var $=function(i){return document.getElementById(i)},K="tinygarden_v1",C=30,REG=25000,ac=null,sel=null,drag=null,idleT=null,st;
+function ri(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+function day(d){d=d||new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+function fresh(){var b=[];for(var i=0;i<C;i++)b.push(0);b[12]=1;b[13]=1;b[14]=1;b[17]=2;b[18]=2;b[8]=3;
+ return {b:b,en:20,enT:Date.now(),xp:0,gl:1,max:3,disc:{1:1,2:1,3:1},ord:[],streak:0,last:"",merges:0}}
+function load(){try{var s=JSON.parse(localStorage.getItem(K)||"null");if(s&&s.b&&s.b.length===C)return s}catch(e){}return fresh()}
+function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
+function snd(f,d,ty,v){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();var o=ac.createOscillator(),g=ac.createGain();o.type=ty||"sine";o.frequency.value=f;g.gain.value=v||.12;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function buzz(n){try{if(navigator.vibrate)navigator.vibrate(n)}catch(e){}}
+function toast(t){var e=$("toast");e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.opacity=0},1800)}
+function enMax(){return 20+st.gl}
+function regen(){var m=enMax(),n=Date.now();if(st.en>=m){st.enT=n;return}var g=Math.floor((n-st.enT)/REG);if(g>0){st.en=Math.min(m,st.en+g);st.enT+=g*REG;if(st.en>=m)st.enT=n}}
+function need(){return 40+30*(st.gl-1)}
+function mkOrder(){var hi=Math.max(3,Math.min(st.max+1,9));return {lv:ri(Math.max(2,hi-3),hi)}}
+function fx(el,txt,col,n){var r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ for(var i=0;i<n;i++){var s=document.createElement("span");s.className="fx";s.textContent=txt;s.style.left=cx+"px";s.style.top=cy+"px";s.style.fontSize=(14+Math.random()*14)+"px";if(col)s.style.color=col;document.body.appendChild(s);
+  var a=Math.random()*6.28,d=40+Math.random()*70;var an=s.animate([{transform:"translate(-50%,-50%) scale(1)",opacity:1},{transform:"translate(calc(-50% + "+Math.cos(a)*d+"px),calc(-50% + "+(Math.sin(a)*d-30)+"px)) scale(.4)",opacity:0}],{duration:700+Math.random()*300,easing:"ease-out"});an.onfinish=(function(x){return function(){x.remove()}})(s)}}
+function floatTxt(el,t){var r=el.getBoundingClientRect(),s=document.createElement("span");s.className="fx";s.textContent=t;s.style.left=r.left+r.width/2+"px";s.style.top=r.top+"px";s.style.color="var(--gold)";s.style.fontSize="20px";document.body.appendChild(s);
+ var a=s.animate([{transform:"translate(-50%,0)",opacity:1},{transform:"translate(-50%,-50px)",opacity:0}],{duration:900});a.onfinish=function(){s.remove()}}
+var grid=$("grid"),cells=[];
+for(var i=0;i<C;i++){var c=document.createElement("div");c.className="cell";c.dataset.i=i;c.innerHTML='<span class="p"></span>';grid.appendChild(c);cells.push(c)}
+function render(){
+ for(var i=0;i<C;i++){var v=st.b[i],c=cells[i];c.firstChild.textContent=E[v]||"";c.classList.toggle("sel",sel===i);if(c.dataset.keep!=="1"&&c.classList.contains("pop")&&!c.__t){}}
+ regen();var m=enMax();$("en").textContent=st.en+"/"+m;
+ $("gl").textContent="Garden "+st.gl;$("xp").style.width=Math.min(100,st.xp/need()*100)+"%";$("stk").textContent="🔥 "+Math.max(st.streak,1);
+ var o=$("ords"),key=st.ord.map(function(r){return r.lv}).join(",")+"|"+(sel===null?"":st.b[sel]);if(o.dataset.k===key)key=null;else o.dataset.k=key;
+ if(key!==null){o.innerHTML="";
+ st.ord.forEach(function(r,i){var b=document.createElement("button");var ok=sel!==null&&st.b[sel]===r.lv;b.className="ord"+(ok?" ok":"");b.innerHTML='<div class="e">'+E[r.lv]+'</div><small>'+N[r.lv]+" · +"+r.lv*6+" xp</small>";b.onclick=function(){deliver(i)};o.appendChild(b)})}
+ var g=$("go");var full=st.b.indexOf(0)<0;
+ if(st.en<=0){var s=Math.max(0,Math.ceil((REG-(Date.now()-st.enT))/1000));g.textContent="🌰 Seeds resting · "+s+"s"}else g.innerHTML="🌰 Plant a seed · <span>"+st.en+"/"+m+"</span>";
+ g.disabled=st.en<=0||full;
+}
+function pop(i){var c=cells[i];c.classList.remove("pop");void c.offsetWidth;c.classList.add("pop")}
+function addXp(n,el){st.xp+=n;if(el)floatTxt(el,"+"+n);while(st.xp>=need()){st.xp-=need();st.gl++;st.en=enMax();showModal('<div class="big">🎉</div><h2>Garden level '+st.gl+'!</h2><p>Energy refilled and your garden can hold more seeds.</p><button class="go" id="mc">Keep growing</button>');snd(784,.3,"triangle");}}
+function discover(lv,i){
+ if(st.disc[lv])return;st.disc[lv]=1;st.max=Math.max(st.max,lv);st.en=Math.min(enMax(),st.en+2);addXp(lv*10);
+ setTimeout(function(){showModal('<div class="big">'+E[lv]+'</div><h2>New plant!</h2><p><b>'+N[lv]+'</b> added to your collection.<br>'+Object.keys(st.disc).length+' of 12 discovered.</p><button class="go" id="mc">Lovely!</button>');fx($("md"),"✨","",14)},350);
+}
+function merge(a,b){var lv=st.b[a];st.b[b]=lv+1;st.b[a]=0;st.merges++;sel=null;pop(b);fx(cells[b],lv>=5?"🌟":"✨","",8+lv);snd(F[Math.min(lv+1,12)],.22,"triangle",.14);buzz(15);addXp(lv*3,cells[b]);discover(lv+1,b);save();render()}
+function drop(a,b){if(a===b)return;var x=st.b[a],y=st.b[b];if(!y){st.b[b]=x;st.b[a]=0;pop(b);snd(300,.05,"sine",.05)}else if(x===y&&x<12){merge(a,b);return}else{st.b[a]=y;st.b[b]=x;pop(a);pop(b)}sel=null;save();render()}
+function tap(i){if(sel===null){if(st.b[i])sel=i}else if(sel===i)sel=null;else drop(sel,i);render()}
+function deliver(k){if(sel===null||st.b[sel]!==st.ord[k].lv){toast("Pick a "+E[st.ord[k].lv]+" "+N[st.ord[k].lv]+" on the board first");return}
+ var r=st.ord[k],cEl=cells[sel];st.b[sel]=0;sel=null;fx(cEl,"⭐","",10);snd(880,.25,"triangle");buzz(30);st.en=Math.min(enMax(),st.en+2);addXp(r.lv*6,cEl);st.ord[k]=mkOrder();toast("Delivered! +2 energy");save();render()}
+$("go").onclick=function(){regen();if(st.en<=0)return;var free=[];for(var i=0;i<C;i++)if(!st.b[i])free.push(i);if(!free.length){toast("Board is full. Merge something!");return}
+ var i=free[ri(0,free.length-1)];st.b[i]=Math.random()<.12?2:1;if(st.en>=enMax())st.enT=Date.now();st.en--;pop(i);snd(350,.08,"sine",.1);sel=null;save();render()};
+/* drag + tap */
+grid.addEventListener("pointerdown",function(e){var c=e.target.closest(".cell");if(!c)return;e.preventDefault();idle();var i=+c.dataset.i;drag={i:i,x:e.clientX,y:e.clientY,on:false,g:null,id:e.pointerId}});
+window.addEventListener("pointermove",function(e){if(!drag)return;if(!drag.on&&st.b[drag.i]&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>9){drag.on=true;var g=document.createElement("div");g.className="ghost";g.style.fontSize=getComputedStyle(grid).fontSize;g.textContent=E[st.b[drag.i]];document.body.appendChild(g);drag.g=g;cells[drag.i].classList.add("lift")}
+ if(drag.on){drag.g.style.left=e.clientX+"px";drag.g.style.top=e.clientY+"px"}});
+function endDrag(e,cancel){if(!drag)return;var d=drag;drag=null;if(d.g)d.g.remove();cells[d.i].classList.remove("lift");
+ if(d.on&&!cancel){var el=document.elementFromPoint(e.clientX,e.clientY),c=el&&el.closest(".cell");if(c)drop(d.i,+c.dataset.i);else render()}else if(!d.on&&!cancel)tap(d.i)}
+window.addEventListener("pointerup",function(e){endDrag(e,false)});window.addEventListener("pointercancel",function(e){endDrag(e,true)});
+/* idle hint */
+function clearHint(){cells.forEach(function(c){c.classList.remove("hint")})}
+function idle(){clearHint();clearTimeout(idleT);idleT=setTimeout(function(){var seen={};for(var i=0;i<C;i++){var v=st.b[i];if(v&&v<12){if(seen[v]!==undefined){cells[seen[v]].classList.add("hint");cells[i].classList.add("hint");return}seen[v]=i}}},7000)}
+/* modal */
+function showModal(h){$("md").innerHTML=h;$("ov").style.display="flex";var b=$("mc");if(b)b.onclick=closeModal;}
+function closeModal(){$("ov").style.display="none";render()}
+$("ov").addEventListener("pointerdown",function(e){if(e.target===$("ov")&&!$("md").querySelector("[data-lock]"))closeModal()});
+$("bkb").onclick=function(){var h='<h2>Collection</h2><p>'+Object.keys(st.disc).length+' of 12 plants discovered</p><div class="bk">';for(var i=1;i<=12;i++)h+=st.disc[i]?'<div><span>'+E[i]+'</span>'+N[i]+'</div>':'<div><span>❔</span>Merge to find</div>';showModal(h+'</div><button class="go" id="mc">Back to garden</button>')};
+$("stk").onclick=function(){var s=Math.max(st.streak,1),d="";for(var i=1;i<=7;i++)d+='<i class="'+(i<=((s-1)%7)+1?"on":"")+'">'+i+'</i>';showModal('<h2>🔥 '+s+' day streak</h2><p>Visit every day to keep it going and earn bigger gifts.</p><div class="days">'+d+'</div><button class="go" id="mc">Nice</button>')};
+/* daily gift */
+function gift(){var t=day();if(st.last===t)return;var y=new Date();y.setDate(y.getDate()-1);st.streak=st.last===day(y)?st.streak+1:1;st.last=t;
+ var bonus=10+Math.min(st.streak,7)*2;st.en=Math.min(enMax()+10,st.en+bonus);var free=st.b.indexOf(0);if(free>=0)st.b[free]=3;save();
+ var d="";for(var i=1;i<=7;i++)d+='<i class="'+(i<=((st.streak-1)%7)+1?"on":"")+'">'+i+'</i>';
+ showModal('<div class="big">🎁</div><h2>Daily gift</h2><p>+'+bonus+' energy and a free 🌿<br>🔥 '+st.streak+' day streak</p><div class="days">'+d+'</div><button class="go" id="mc">Collect</button>');render()}
+st=load();while(st.ord.length<3)st.ord.push(mkOrder());regen();render();idle();gift();
+setInterval(function(){render()},1000);
+})();
+</script>
+</body>
+</html>
