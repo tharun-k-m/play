@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Color Sort</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3fb;--card:#fff;--ink:#15213b;--mut:#5d6b88;--line:#cfd9ec;--acc:#3a6df0;--accfg:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1424;--card:#172038;--ink:#e9efff;--mut:#9aa8c8;--line:#27345a;--acc:#7da2ff;--accfg:#0a1330;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1424;--card:#172038;--ink:#e9efff;--mut:#9aa8c8;--line:#27345a;--acc:#7da2ff;--accfg:#0a1330;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Figtree,system-ui,-apple-system,sans-serif;user-select:none;-webkit-user-select:none}
+.app{max-width:520px;margin:0 auto;padding:12px 12px 28px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top a,.btn{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 14px;font:800 15px Figtree,system-ui,sans-serif;color:var(--ink);text-decoration:none;cursor:pointer}
+.top b{font-size:20px}
+#tubes{display:flex;flex-wrap:wrap;justify-content:center;gap:22px 14px;margin:34px 0 20px}
+.tube{width:54px;height:196px;border:3px solid var(--line);border-top-color:transparent;border-radius:0 0 28px 28px;background:var(--card);display:flex;flex-direction:column-reverse;padding:3px;gap:2px;cursor:pointer;transition:transform .15s}
+.tube.sel{transform:translateY(-16px);border-color:var(--acc);border-top-color:transparent}
+.tube.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.seg{flex:1;border-radius:8px;animation:in .2s}
+@keyframes in{from{opacity:.4;transform:scale(.85)}}
+.row{display:flex;justify-content:center;gap:10px}
+.btn:disabled{opacity:.45}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:5;padding:20px}
+.modal{background:var(--card);border-radius:18px;padding:24px;text-align:center;max-width:320px;width:100%}
+.modal .big{font-size:60px}.modal h2{margin:4px 0 14px}
+.go{background:var(--acc);color:var(--accfg);border:0;border-radius:14px;padding:13px 24px;font:800 18px Figtree,system-ui,sans-serif;cursor:pointer}
+.go:focus-visible,.btn:focus-visible,.top a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><a href="../" aria-label="Back to menu">← Play</a><b id="lv">Level 1</b><span style="width:70px"></span></div>
+  <div id="tubes"></div>
+  <div class="row"><button class="btn" id="undo">↶ Undo</button><button class="btn" id="re">⟲ Restart</button></div>
+</div>
+<div id="ov"><div class="modal"><div class="big">🎉</div><h2>Solved!</h2><button class="go" id="next">Next level</button></div></div>
+<script>
+(function(){
+var COL=["#ef476f","#ffd166","#06d6a0","#118ab2","#9b5de5","#f78c6b","#8ac926","#ff70a6"],$=function(i){return document.getElementById(i)},K="colorsort_lv",ac=null;
+var lvl=1;try{lvl=+localStorage.getItem(K)||1}catch(e){}
+var T=[],sel=null,hist=[],start=null;
+function snd(f,d){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();var o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=f;g.gain.value=.1;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function solved(){return T.every(function(t){return t.length===0||(t.length===4&&t.every(function(c){return c===t[0]}))})}
+function make(){
+ var n=Math.min(3+Math.floor((lvl-1)/2),8),p=[],i,j;for(i=0;i<n;i++)for(j=0;j<4;j++)p.push(i);
+ do{for(i=p.length-1;i>0;i--){j=Math.floor(Math.random()*(i+1));var x=p[i];p[i]=p[j];p[j]=x}T=[];for(i=0;i<n;i++)T.push(p.slice(i*4,i*4+4));T.push([]);T.push([])}while(T.some(function(t){return t.length===4&&t.every(function(c){return c===t[0]})}));
+ start=JSON.stringify(T);hist=[];sel=null;$("lv").textContent="Level "+lvl;render();
+}
+function render(){
+ var box=$("tubes");box.innerHTML="";
+ T.forEach(function(t,i){var d=document.createElement("div");d.className="tube"+(sel===i?" sel":"");d.setAttribute("role","button");d.setAttribute("aria-label","Tube "+(i+1));
+  t.forEach(function(c){var s=document.createElement("div");s.className="seg";s.style.background=COL[c];d.appendChild(s)});
+  d.onclick=function(){tap(i,d)};box.appendChild(d)});
+ $("undo").disabled=!hist.length;
+}
+function tap(i,el){
+ if(sel===null){if(T[i].length){sel=i;snd(400,.05);render()}return}
+ if(sel===i){sel=null;render();return}
+ var A=T[sel],B=T[i],top=A[A.length-1];
+ if(B.length>=4||(B.length&&B[B.length-1]!==top)){el.classList.add("shake");snd(160,.12);sel=null;setTimeout(render,300);return}
+ var k=0;for(var x=A.length-1;x>=0&&A[x]===top;x--)k++;
+ var m=Math.min(k,4-B.length);hist.push(JSON.stringify(T));
+ for(var q=0;q<m;q++)B.push(A.pop());
+ sel=null;snd(500+B.length*80,.12);render();
+ if(solved()){setTimeout(function(){$("ov").style.display="flex";snd(784,.3)},350)}
+}
+$("undo").onclick=function(){if(hist.length){T=JSON.parse(hist.pop());sel=null;render()}};
+$("re").onclick=function(){T=JSON.parse(start);hist=[];sel=null;render()};
+$("next").onclick=function(){lvl++;try{localStorage.setItem(K,String(lvl))}catch(e){}$("ov").style.display="none";make()};
+make();
+})();
+</script>
+</body>
+</html>

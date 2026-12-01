@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Memory</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fdf1ea;--card:#fff;--ink:#3a2118;--mut:#85604f;--line:#f0d6c8;--acc:#e8643a;--accfg:#fff;--back:#f08a5d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1e130e;--card:#2b1c14;--ink:#fbeee6;--mut:#c9a392;--line:#4a3022;--acc:#ff8a5c;--accfg:#2a0f05;--back:#c25a34;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1e130e;--card:#2b1c14;--ink:#fbeee6;--mut:#c9a392;--line:#4a3022;--acc:#ff8a5c;--accfg:#2a0f05;--back:#c25a34;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Figtree,system-ui,-apple-system,sans-serif;user-select:none;-webkit-user-select:none}
+.app{max-width:460px;margin:0 auto;padding:12px 12px 28px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}
+.top a{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 14px;font:800 15px Figtree,system-ui,sans-serif;color:var(--ink);text-decoration:none}
+.top b{font-size:20px}.top span{font-weight:800;color:var(--mut);min-width:70px;text-align:right}
+#g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:calc(min(94vw,436px)/4*.5)}
+.c{aspect-ratio:3/4;perspective:600px;cursor:pointer;border:0;background:none;padding:0;font-size:inherit}
+.in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .35s}
+.c.on .in{transform:rotateY(180deg)}
+.f,.b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.b{background:var(--back);border:3px solid var(--card);color:var(--accfg);font-size:.6em;font-weight:800}
+.f{background:var(--card);border:2px solid var(--line);transform:rotateY(180deg);line-height:1}
+.c.ok .f{border-color:#2fbf71;background:rgba(47,191,113,.15)}
+.c.ok{animation:pop .4s}
+@keyframes pop{50%{transform:scale(1.1)}}
+.c:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:5;padding:20px}
+.modal{background:var(--card);border-radius:18px;padding:24px;text-align:center;max-width:320px;width:100%}
+.modal .big{font-size:60px}.modal h2{margin:4px 0 6px}.modal p{margin:0 0 16px;color:var(--mut)}
+.go{background:var(--acc);color:var(--accfg);border:0;border-radius:14px;padding:13px 24px;font:800 18px Figtree,system-ui,sans-serif;cursor:pointer}
+.go:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><a href="../" aria-label="Back to menu">← Play</a><b id="lv">Level 1</b><span id="mv">0 moves</span></div>
+  <div id="g"></div>
+</div>
+<div id="ov"><div class="modal"><div class="big" id="st">⭐⭐⭐</div><h2>Nice memory!</h2><p id="sm"></p><button class="go" id="next">Next level</button></div></div>
+<script>
+(function(){
+var EM=["🍎","🐶","🚗","⭐","🎈","🍕","🐱","🌈","🎵","🌻","🍩","🦋"],$=function(i){return document.getElementById(i)},K="memory_lv",ac=null;
+var lvl=1;try{lvl=+localStorage.getItem(K)||1}catch(e){}
+var cards=[],open=[],moves=0,lock=false,left=0,pairs=0;
+function snd(f,d){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();var o=ac.createOscillator(),g=ac.createGain();o.type="triangle";o.frequency.value=f;g.gain.value=.1;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function make(){
+ pairs=Math.min(12,4+2*lvl);var e=EM.slice().sort(function(){return Math.random()-.5}).slice(0,pairs),a=e.concat(e),i,j;
+ for(i=a.length-1;i>0;i--){j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}
+ cards=a;open=[];moves=0;lock=false;left=pairs;$("lv").textContent="Level "+lvl;$("mv").textContent="0 moves";
+ var g=$("g");g.innerHTML="";
+ a.forEach(function(em,i){var b=document.createElement("button");b.className="c";b.setAttribute("aria-label","Card "+(i+1));b.innerHTML='<div class="in"><div class="b">?</div><div class="f">'+em+'</div></div>';b.onclick=function(){flip(i,b)};g.appendChild(b)});
+}
+function flip(i,b){
+ if(lock||b.classList.contains("on")||b.classList.contains("ok"))return;
+ b.classList.add("on");snd(400,.06);open.push({i:i,b:b});
+ if(open.length<2)return;
+ moves++;$("mv").textContent=moves+" moves";lock=true;var x=open[0],y=open[1];open=[];
+ if(cards[x.i]===cards[y.i]){setTimeout(function(){x.b.classList.add("ok");y.b.classList.add("ok");snd(660,.18);lock=false;if(--left===0)setTimeout(win,500)},350)}
+ else setTimeout(function(){x.b.classList.remove("on");y.b.classList.remove("on");lock=false},750);
+}
+function win(){var s=moves<=pairs+3?3:moves<=pairs*2?2:1;$("st").textContent=new Array(s+1).join("⭐");$("sm").textContent=moves+" moves";$("ov").style.display="flex";snd(784,.3)}
+$("next").onclick=function(){lvl++;try{localStorage.setItem(K,String(lvl))}catch(e){}$("ov").style.display="none";make()};
+make();
+})();
+</script>
+</body>
+</html>
